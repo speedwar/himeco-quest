@@ -1,0 +1,22 @@
+{
+  "name": "himeco-quest",
+  "version": "0.0.2-beta",
+  "description": "Himeco quest game featuring Himeco — auto-battle RPG with pixel art",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "node scripts/write-supabase-config.mjs && vite build",
+    "preview": "vite preview",
+    "build:prod": "node scripts/write-supabase-config.mjs && vite build --mode production",
+    "serve:prod": "vite preview --host 127.0.0.1 --port 4173",
+    "security:audit": "npm audit --omit=dev",
+    "security:check": "npm run build:prod && npm run security:audit"
+  },
+  "devDependencies": {
+    "vite": "6.3.5"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.106.2"
+  }
+}

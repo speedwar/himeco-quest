@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Himeco Quest beta 0.0.2</title>
+  <link rel="stylesheet" href="/src/styles.css" />
+</head>
+<body>
+  <!-- Header Strip Nav -->
+  <div id="game-header">
+    <div class="header-brand">Himeco Quest <span class="header-version">beta 0.0.2</span></div>
+
+    <div class="header-stats">
+      <div class="header-item" title="Survival Time">
+        <span class="header-icon">⏱</span>
+        <span id="header-timer">00:00</span>
+      </div>
+      <div class="header-item" title="Current Wave">
+        <span class="header-icon">🌊</span>
+        <span id="header-wave">1</span>
+      </div>
+      <div class="header-item" title="Kills">
+        <span class="header-icon">💀</span>
+        <span id="header-kills">0</span>
+      </div>
+      <div class="header-item" title="Currency">
+        <span class="header-icon">💰</span>
+        <span id="header-gold">0c</span>
+      </div>
+      <div class="header-item" title="Astral Essence (Prestige Currency)">
+        <span class="header-icon">🌌</span>
+        <span id="header-astral">0</span>
+      </div>
+      <div class="header-item" title="Gems (Premium Currency • Buy with real money in the future)">
+        <span class="header-icon">💎</span>
+        <span id="header-gems">0</span>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <button id="btn-auth" class="header-btn" title="Sign in with Google">👤</button>
+      <button id="btn-scoreboard" class="header-btn" title="Scoreboard & Social">🏆</button>
+      <button id="header-btn-settings" class="header-btn" title="Settings">⚙️</button>
+      <button id="btn-redeem-code" class="header-btn" title="Redeem Code">🎟️</button>
+
+      <!-- Speed controls moved to header; hidden by default, shown in dev mode -->
+      <div class="speed-controls header-speed" style="display: none;">
+        <button id="btn-speed-1" class="btn btn-speed active" aria-label="Normal speed" aria-pressed="true">1x</button>
+        <button id="btn-speed-2" class="btn btn-speed" aria-label="Double speed" aria-pressed="false">2x</button>
+        <button id="btn-speed-4" class="btn btn-speed" aria-label="Quad speed" aria-pressed="false">4x</button>
+      </div>
+
+      <button id="btn-debug" class="header-btn btn-debug" aria-label="Toggle debug terminal" title="Debug (dev only)">🐛</button>
+    </div>
+  </div>
+
+  <canvas id="game-canvas" aria-label="Idle hero battle canvas showing Rosa fighting monsters"></canvas>
+
+  <!-- HUD Overlay -->
+  <div id="hud" role="status" aria-live="polite" aria-atomic="false">
+    <div id="hud-left">
+      <div class="hud-row">
+        <span id="hero-name">Rosa</span>
+        <span id="hero-level">Lv. 1</span>
+      </div>
+      <div class="bar-container" role="progressbar" aria-label="Health" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+        <div class="bar-label">HP</div>
+        <div class="bar-track hp-track">
+          <div id="hp-bar" class="bar-fill hp-fill"></div>
+        </div>
+        <span id="hp-text" class="bar-value">100/100</span>
+      </div>
+      <div class="bar-container" role="progressbar" aria-label="Magic points" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+        <div class="bar-label">MP</div>
+        <div class="bar-track mp-track">
+          <div id="mp-bar" class="bar-fill mp-fill"></div>
+        </div>
+        <span id="mp-text" class="bar-value">100/100</span>
+      </div>
+      <div class="bar-container" role="progressbar" aria-label="ATB Gauge" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <div class="bar-label">ATB</div>
+        <div class="bar-track atb-track">
+          <div id="atb-bar" class="bar-fill atb-fill"></div>
+        </div>
+        <span id="atb-text" class="bar-value">0%</span>
+      </div>
+    </div>
+
+    <div id="hud-right">
+      <div class="stat-row"><span class="stat-icon">💀</span> <span id="kill-count">0</span></div>
+      <div class="stat-row"><span class="stat-icon">🌊</span> Wave <span id="wave-count">1</span></div>
+    </div>
+  </div>
+
+  <!-- Bottom EXP Bar -->
+  <div id="bottom-exp-bar">
+    <div class="bar-container exp-bottom-container">
+      <div class="bar-label">EXP</div>
+      <div class="bar-track exp-track">
+        <div id="exp-bar" class="bar-fill exp-fill"></div>
+      </div>
+      <span id="exp-text" class="bar-value">0/50</span>
+    </div>
+  </div>
+
+  <!-- Controls -->
+  <div id="controls" role="toolbar" aria-label="Game controls">
+    <!-- Town and Inventory moved to bottom right -->
+    <div class="controls-right">
+      <button id="btn-inventory" class="btn btn-inv" aria-label="Open inventory">🎒 Inventory</button>
+      <button id="btn-map" class="btn btn-map" aria-label="Open map selection">🗺️ Map</button>
+      <button id="btn-town" class="btn btn-town" aria-label="Go to town (Press E)">🏘️ Town</button>
+    </div>
+  </div>
+
+  <!-- Settings Menu -->
+  <div id="settings-window" class="hidden" role="dialog" aria-label="Settings">
+    <div class="settings-header">
+      <span>⚙️ Settings</span>
+      <button id="btn-settings-close" class="inv-close" aria-label="Close settings">✕</button>
+    </div>
+    <div class="settings-body">
+      <div class="settings-section">
+        <div class="settings-section-title">🔊 Audio</div>
+        <div class="settings-row">
+          <label for="setting-bgm-vol">BGM Volume</label>
+          <input type="range" id="setting-bgm-vol" min="0" max="100" value="30" aria-label="BGM volume">
+          <span id="setting-bgm-val" class="settings-val">30%</span>
+        </div>
+        <div class="settings-row">
+          <label for="setting-sfx-vol">SFX Volume</label>
+          <input type="range" id="setting-sfx-vol" min="0" max="100" value="100" aria-label="Sound effects volume">
+          <span id="setting-sfx-val" class="settings-val">100%</span>
+        </div>
+        <div class="settings-row">
+          <label for="setting-bgm-mute">Mute BGM</label>
+          <input type="checkbox" id="setting-bgm-mute" aria-label="Mute background music">
+        </div>
+        <div class="settings-row">
+          <label for="setting-sfx-mute">Mute SFX</label>
+          <input type="checkbox" id="setting-sfx-mute" aria-label="Mute sound effects">
+        </div>
+        <div class="settings-row">
+          <label for="setting-chat-notify">Chat notification sounds</label>
+          <input type="checkbox" id="setting-chat-notify" checked aria-label="Play sound on new chat messages">
+        </div>
+      </div>
+      <div class="settings-section">
+        <div class="settings-section-title">🎮 Gameplay</div>
+        <div class="settings-row">
+          <label for="setting-auto-heal">Auto-use potions below 30% HP</label>
+          <input type="checkbox" id="setting-auto-heal" aria-label="Auto use potions">
+        </div>
+        <div class="settings-row">
+          <label for="setting-auto-loot">Auto-pickup items</label>
+          <input type="checkbox" id="setting-auto-loot" checked aria-label="Auto pickup items">
+        </div>
+        <div class="settings-row">
+          <label for="setting-show-dmg">Show damage numbers</label>
+          <input type="checkbox" id="setting-show-dmg" checked aria-label="Show damage numbers">
+        </div>
+        <div class="settings-row">
+          <label for="setting-screen-shake">Screen shake</label>
+          <input type="checkbox" id="setting-screen-shake" checked aria-label="Screen shake">
+        </div>
+      </div>
+      <div class="settings-section">
+        <div class="settings-section-title">📺 Display</div>
+        <div class="settings-row">
+          <label for="setting-show-hpbars">Show monster HP bars</label>
+          <input type="checkbox" id="setting-show-hpbars" checked aria-label="Show monster HP bars">
+        </div>
+        <div class="settings-row">
+          <label for="setting-show-log">Show battle log</label>
+          <input type="checkbox" id="setting-show-log" checked aria-label="Show battle log">
+        </div>
+        <div class="settings-row">
+          <label for="setting-show-particles">Show particles/effects</label>
+          <input type="checkbox" id="setting-show-particles" checked aria-label="Show particles">
+        </div>
+      </div>
+      <div class="settings-section">
+        <div class="settings-section-title">💾 Data</div>
+        <div class="settings-row settings-buttons">
+          <button id="btn-save-now" class="btn btn-settings-action">💾 Save Now</button>
+          <button id="btn-reset-game" class="btn btn-settings-action btn-danger">🗑️ Reset Game</button>
+        </div>
+        <div class="settings-row settings-buttons" style="margin-top: 8px;">
+          <button id="btn-export-save" class="btn btn-settings-action">📤 Export Save</button>
+          <button id="btn-import-save" class="btn btn-settings-action">📥 Import Save</button>
+          <input type="file" id="import-save-file" accept=".json" style="display:none;">
+        </div>
+
+        <!-- Support / Monetization Section -->
+        <div class="settings-section">
+          <div class="settings-section-title">❤️ Support the Developer</div>
+          <p style="font-size: 12px; opacity: 0.75; margin-bottom: 10px;">
+            This game is made with love. Your support helps me keep adding new content, monsters, and features.
+          </p>
+          <div class="settings-row settings-buttons">
+            <button id="btn-support-ko-fi" class="btn btn-settings-action">
+              ☕ Support on Ko-fi
+            </button>
+          </div>
+          <div style="font-size: 11px; opacity: 0.6; margin-top: 6px;">
+            More support options coming in the future.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scoreboard & Social Window -->
+  <div id="scoreboard-window" class="hidden" role="dialog" aria-label="Scoreboard and Social">
+    <div class="scoreboard-header">
+      <span>🏆 Scoreboard & Social</span>
+      <button id="btn-scoreboard-close" class="inv-close" aria-label="Close scoreboard">✕</button>
+    </div>
+    <div class="scoreboard-tabs">
+      <button id="score-tab-records" class="score-tab active" role="tab">📊 Records</button>
+      <button id="score-tab-achievements" class="score-tab" role="tab">🎖️ Achievements</button>
+      <button id="score-tab-social" class="score-tab" role="tab">👥 Social</button>
+    </div>
+    <div id="scoreboard-content" class="scoreboard-content"></div>
+  </div>
+
+  <!-- Skill Slots (1-5) -->
+  <div id="skill-slots-container" role="toolbar" aria-label="Skill slots">
+    <div class="skill-slot" data-slot="1" role="button" tabindex="0" aria-label="Skill slot 1">
+      <div class="skill-slot-empty">1</div>
+    </div>
+    <div class="skill-slot" data-slot="2" role="button" tabindex="0" aria-label="Skill slot 2">
+      <div class="skill-slot-empty">2</div>
+    </div>
+    <div class="skill-slot" data-slot="3" role="button" tabindex="0" aria-label="Skill slot 3">
+      <div class="skill-slot-empty">3</div>
+    </div>
+    <div class="skill-slot" data-slot="4" role="button" tabindex="0" aria-label="Skill slot 4">
+      <div class="skill-slot-empty">4</div>
+    </div>
+    <!-- Dedicated Heal Slot (Q key) -->
+    <div class="skill-slot heal-slot" data-slot="heal" role="button" tabindex="0" aria-label="Heal slot (Q)">
+      <div class="skill-slot-empty">Q</div>
+    </div>
+    <!-- Auto button moved to right of Q slot -->
+    <button id="btn-control-mode" class="btn btn-speed" aria-label="Toggle control mode" style="margin-left: 8px; height: 60px; align-self: center;">🤖 Auto</button>
+  </div>
+
+  <!-- Level Up button: centered above the bottom EXP bar -->
+  <button id="btn-level-up" class="btn btn-level" disabled aria-label="Level up Rosa">LEVEL UP</button>
+
+  <div id="skill-choice-window" class="hidden" role="dialog" aria-label="Choose a new skill" aria-modal="true">
+    <div class="skill-choice-header">
+      <span>New Skill</span>
+      <span id="skill-choice-level">Lv. 5</span>
+    </div>
+    <div class="skill-choice-body">
+      <div class="skill-choice-title">Choose Rosa's next technique</div>
+      <div id="skill-choice-list" class="skill-choice-list"></div>
+    </div>
+  </div>
+
+  <!-- Inventory Window -->
+  <div id="inventory-window" class="hidden" role="dialog" aria-label="Inventory">
+    <div class="inv-header">
+      <span>Inventory & Equipment</span>
+      <button id="btn-inv-close" class="inv-close" aria-label="Close inventory">✕</button>
+    </div>
+    <div class="inv-body">
+      <div class="inv-equipment">
+        <div class="inv-section-title">Equipment</div>
+        <div class="equip-layout">
+          <!-- Helmet at middle top (above character) -->
+          <div class="equip-top">
+            <div class="equip-slot" data-slot="helmet"><span class="slot-icon">🪖</span><span class="slot-label">Helmet</span></div>
+          </div>
+
+          <!-- Main three columns -->
+          <div class="equip-middle">
+            <div class="equip-col equip-left">
+              <div class="equip-slot" data-slot="body"><span class="slot-icon">🛡️</span><span class="slot-label">Body</span></div>
+              <div class="equip-slot" data-slot="hands"><span class="slot-icon">🧤</span><span class="slot-label">Hands</span></div>
+              <div class="equip-slot" data-slot="wrist"><span class="slot-icon">⌚</span><span class="slot-label">Wrist</span></div>
+              <div class="equip-slot" data-slot="belt"><span class="slot-icon">🪢</span><span class="slot-label">Belt</span></div>
+              <div class="equip-slot" data-slot="legs"><span class="slot-icon">👖</span><span class="slot-label">Legs</span></div>
+              <div class="equip-slot" data-slot="boots"><span class="slot-icon">👢</span><span class="slot-label">Boots</span></div>
+            </div>
+            <div class="equip-center">
+              <canvas id="inv-character" width="160" height="240"></canvas>
+            </div>
+            <div class="equip-col equip-right">
+              <div class="equip-slot" data-slot="necklace"><span class="slot-icon">📿</span><span class="slot-label">Necklace</span></div>
+              <div class="equip-slot" data-slot="ring1"><span class="slot-icon">💍</span><span class="slot-label">Ring 1</span></div>
+              <div class="equip-slot" data-slot="ring2"><span class="slot-icon">💍</span><span class="slot-label">Ring 2</span></div>
+              <div class="equip-slot" data-slot="accessory1"><span class="slot-icon">📿</span><span class="slot-label">Accessory 1</span></div>
+              <div class="equip-slot" data-slot="accessory2"><span class="slot-icon">📿</span><span class="slot-label">Accessory 2</span></div>
+              <div class="equip-slot" data-slot="trinket"><span class="slot-icon">💎</span><span class="slot-label">Trinket</span></div>
+            </div>
+          </div>
+
+          <!-- Main Hand (bottom left) and Off Hand (bottom right) under character -->
+          <div class="equip-weapons">
+            <div class="equip-slot weapon-slot" data-slot="mainhand"><span class="slot-icon">⚔️</span><span class="slot-label">Main Hand</span></div>
+            <div class="equip-slot weapon-slot" data-slot="offhand"><span class="slot-icon">🛡️</span><span class="slot-label">Off Hand</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="inv-bag">
+        <div class="inv-bag-header">
+          <span class="inv-section-title">Bag</span>
+          <span class="inv-gold"><span class="currency-icon">💰</span> <span id="gold-count">0c</span></span>
+        </div>
+        <div id="inv-bag-grid" class="bag-grid"></div>
+      </div>
+      <div class="inv-stats">
+        <div class="inv-section-title">Stats</div>
+        <div id="inv-stats-content" class="stats-grid"></div>
+      </div>
+    </div>
+    <!-- Item context menu -->
+    <div id="item-context-menu" class="hidden" role="menu" aria-label="Item actions">
+      <div id="item-context-name" class="ctx-item-name"></div>
+      <button id="ctx-use" class="ctx-btn" role="menuitem">✨ Use</button>
+      <button id="ctx-discard" class="ctx-btn ctx-discard" role="menuitem">🗑️ Discard</button>
+    </div>
+  </div>
+
+  <!-- Battle Log -->
+  <div id="battle-log" role="log" aria-label="Battle log" aria-live="polite">
+    <div class="log-title">Battle Log</div>
+    <div id="log-messages"></div>
+  </div>
+
+  <!-- Chat Box (bottom left) -->
+  <div id="chat-box">
+    <div class="chat-header">Global Chat</div>
+    <div id="chat-messages" class="chat-messages"></div>
+    <div class="chat-input-row">
+      <input type="text" id="chat-input" placeholder="Say something..." maxlength="120">
+      <button id="chat-send">Send</button>
+    </div>
+  </div>
+
+  <!-- Debug Chat Console (only visible in dev mode, positioned above global chat) -->
+  <div id="debug-chat-box" class="hidden">
+    <div class="chat-header debug-chat-header">Debug Console</div>
+    <div id="debug-chat-messages" class="chat-messages"></div>
+    <div class="chat-input-row">
+      <input type="text" id="debug-chat-input" placeholder="Debug commands (level, spawn, god...)" maxlength="120">
+      <button id="debug-chat-send">Run</button>
+    </div>
+  </div>
+
+  <!-- Game Over Screen -->
+  <div id="game-over" class="hidden" role="dialog" aria-label="Game Over" aria-modal="true">
+    <div class="gameover-content">
+      <div class="gameover-kicker">Run Complete</div>
+      <h1 class="gameover-title">Game Over</h1>
+      <p class="gameover-stats"><span id="gameover-hero-name">Rosa</span> has fallen, but the village remembers.</p>
+      <div class="gameover-summary" aria-label="Run summary">
+        <div class="gameover-stat">
+          <span class="gameover-stat-label">Wave</span>
+          <span id="gameover-wave" class="gameover-stat-value">1</span>
+        </div>
+        <div class="gameover-stat">
+          <span class="gameover-stat-label">Level</span>
+          <span id="gameover-level" class="gameover-stat-value">1</span>
+        </div>
+        <div class="gameover-stat">
+          <span class="gameover-stat-label">Kills</span>
+          <span id="gameover-kills" class="gameover-stat-value">0</span>
+        </div>
+        <div class="gameover-stat">
+          <span class="gameover-stat-label">Gold</span>
+          <span id="gameover-gold" class="gameover-stat-value">0c</span>
+        </div>
+      </div>
+      <p id="gameover-info" class="gameover-info"></p>
+      <div class="gameover-actions">
+        <button id="btn-restart" class="btn btn-restart">⚔️ Start Again</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Town Screen (overlay for shop only) -->
+  <div id="town-screen" class="hidden" role="region" aria-label="Town">
+    <!-- Prestige and Astral Shop are now proper NPCs in townNPCs -->
+  </div>
+
+  <!-- Shop Window (independent, above everything) -->
+  <div id="shop-window" class="hidden" role="dialog" aria-label="Blacksmith Shop">
+    <div class="shop-header">
+      <span id="shop-title">🔨 Blacksmith</span>
+      <span class="shop-gold">Currency <span id="shop-gold-count">0c</span></span>
+      <button id="btn-close-shop" class="inv-close" aria-label="Close shop">✕</button>
+    </div>
+    <div class="shop-tabs">
+      <button id="shop-tab-buy" class="shop-tab active" role="tab" aria-selected="true">Buy</button>
+      <button id="shop-tab-sell" class="shop-tab" role="tab" aria-selected="false">Sell</button>
+    </div>
+    <div id="shop-items" class="shop-items-grid" role="region" aria-label="Shop items"></div>
+  </div>
+  <div id="debug-panel" class="hidden" role="region" aria-label="Debug terminal">
+    <div class="debug-header">
+      <span>Debug</span>
+      <button id="btn-debug-close" class="debug-close" aria-label="Close debug">✕</button>
+    </div>
+    
+    <!-- Live game state -->
+    <div id="debug-content"></div>
+    
+    <!-- Debug command log (chat-like) -->
+    <div id="debug-log" class="debug-log"></div>
+    
+    <div style="font-size:10px;opacity:0.6;padding:4px 8px;">Use the Debug Console above the global chat for commands (level, spawn, etc.)</div>
+  </div>
+
+  <!-- Prestige Confirmation Modal -->
+  <div id="prestige-modal" class="hidden" role="dialog" aria-label="Prestige">
+    <div class="prestige-content">
+      <button id="btn-close-prestige-modal" class="inv-close" aria-label="Close prestige" style="position:absolute; top:8px; right:8px;">✕</button>
+      <h2 class="prestige-title">✨ Perform Prestige?</h2>
+      <div id="prestige-info" class="prestige-info"></div>
+      <div class="prestige-warning">
+        This will reset your current run (wave, level, gear, skills) but grant permanent power.
+      </div>
+      <div class="prestige-buttons">
+        <button id="btn-confirm-prestige" class="btn btn-prestige-confirm">Prestige</button>
+        <button id="btn-cancel-prestige" class="btn">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Leaderboard Window -->
+  <div id="leaderboard-window" class="hidden" role="dialog" aria-label="Leaderboards">
+    <div class="leaderboard-header">
+      <span>🏆 Leaderboards</span>
+      <button id="btn-leaderboard-close" class="inv-close" aria-label="Close leaderboards">✕</button>
+    </div>
+    <div class="leaderboard-tabs">
+      <button class="lb-tab active" data-type="wave">Highest Wave</button>
+      <button class="lb-tab" data-type="level">Highest Level</button>
+      <button class="lb-tab" data-type="kills">Most Kills</button>
+      <button class="lb-tab" data-type="essence">Most Essence</button>
+      <button class="lb-tab" data-type="prestige">Most Prestiges</button>
+    </div>
+    <div id="leaderboard-content" class="leaderboard-content"></div>
+  </div>
+
+  <!-- Achievements Window -->
+  <div id="achievements-window" class="hidden" role="dialog" aria-label="Achievements">
+    <div class="achievements-header">
+      <span>🏅 Achievements</span>
+      <button id="btn-achievements-close" class="inv-close" aria-label="Close achievements">✕</button>
+    </div>
+    <div id="achievements-content" class="achievements-content"></div>
+  </div>
+
+  <!-- Prestige / Astral Shop -->
+  <div id="prestige-shop-window" class="hidden" role="dialog" aria-label="Astral Shop">
+    <div class="shop-header">
+      <span>🌌 Astral Shop — Permanent Upgrades</span>
+      <span class="shop-gold">Essence: <span id="astral-essence-count">0</span></span>
+      <button id="btn-close-prestige-shop" class="inv-close" aria-label="Close astral shop">✕</button>
+    </div>
+    <div id="prestige-shop-items" class="shop-items-grid" style="max-height: 320px; overflow-y: auto;"></div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
